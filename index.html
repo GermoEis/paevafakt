@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Päevafakt — iga päev midagi uut</title>
+<meta name="description" content="Päevafakt: iga päev viis uut fakti sinu lemmikteemadel. Hoia seeriat, kogu fakte ja saa targemaks.">
+<meta name="theme-color" content="#fdf6e9">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#fdf6e9; --card:#fffdf7; --ink:#2b2118; --muted:#8a7a63;
+    --accent:#e8862e; --accent2:#2e9e6b; --bad:#d9534f; --line:#eee0c8;
+    --shadow:0 10px 30px rgba(120,80,20,.12);
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100dvh}
+  .wrap{max-width:480px;margin:0 auto;padding:16px 16px 96px}
+  header{display:flex;align-items:center;gap:10px;padding:6px 0 14px}
+  .logo{font-size:24px;font-weight:900;letter-spacing:-.02em}
+  .logo span{color:var(--accent)}
+  .pill{margin-left:auto;display:flex;gap:8px}
+  .stat{background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:800;font-size:15px;box-shadow:var(--shadow)}
+  .levelbar{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px 14px;margin-bottom:16px;box-shadow:var(--shadow)}
+  .levelbar .row{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--muted)}
+  .levelbar .row b{color:var(--ink)}
+  .bar{height:10px;background:#f3e8d2;border-radius:99px;margin-top:6px;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#f5b942);border-radius:99px;transition:width .5s}
+  h2{font-size:20px;margin:4px 0 4px}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:14px}
+  .dots{display:flex;gap:6px;margin:10px 0 16px}
+  .dots i{flex:1;height:8px;border-radius:99px;background:#f0e2c8}
+  .dots i.done{background:var(--accent2)}
+  .dots i.now{background:var(--accent)}
+  .card{background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow);min-height:340px;display:flex;flex-direction:column}
+  .topicchip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;padding:5px 11px;border-radius:999px;color:#fff;align-self:flex-start;margin-bottom:14px}
+  .q{font-size:23px;font-weight:800;line-height:1.3;margin-bottom:18px}
+  .opt{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:15px 16px;font-size:16.5px;font-weight:700;margin-bottom:10px;cursor:pointer;font-family:inherit;color:var(--ink)}
+  .opt:active{transform:scale(.99)}
+  .opt.right{border-color:var(--accent2);background:#e7f6ee}
+  .opt.wrong{border-color:var(--bad);background:#fdeceb}
+  .opt:disabled{cursor:default;opacity:1}
+  .explain{background:#fdf1da;border-radius:14px;padding:14px 16px;font-size:15.5px;line-height:1.5;margin-top:6px}
+  .explain b{display:block;margin-bottom:4px}
+  .flip{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;cursor:pointer;border:2px dashed var(--line);border-radius:16px;padding:24px 14px}
+  .flip .big{font-size:44px}
+  .flip .hook{font-size:22px;font-weight:800;line-height:1.3}
+  .flip .hint{color:var(--muted);font-size:14px;font-weight:600}
+  .facttext{font-size:18.5px;line-height:1.55;font-weight:600}
+  .btn{display:block;width:100%;background:var(--accent);color:#fff;border:none;border-radius:14px;padding:16px;font-size:17px;font-weight:800;cursor:pointer;font-family:inherit;margin-top:16px}
+  .btn:active{transform:scale(.99)}
+  .btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--line)}
+  .btnrow{display:flex;gap:10px;margin-top:16px}
+  .btnrow .btn{margin-top:0;flex:1}
+  .btn.green{background:var(--accent2)}
+  .chips{display:flex;flex-wrap:wrap;gap:9px;margin:14px 0}
+  .chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:10px 15px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;color:var(--ink)}
+  .chip.on{color:#fff;border-color:transparent}
+  .donebox{text-align:center;padding:10px 0}
+  .donebox .big{font-size:56px;margin-bottom:8px}
+  .donebox h2{font-size:26px}
+  .summary{display:flex;gap:10px;margin:18px 0}
+  .summary div{flex:1;background:#fdf1da;border-radius:14px;padding:12px 6px;text-align:center}
+  .summary b{display:block;font-size:22px}
+  .summary span{font-size:12px;color:var(--muted);font-weight:700}
+  .topicgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tcard{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow)}
+  .tcard .em{font-size:26px}
+  .tcard b{display:block;margin:4px 0 2px;font-size:15px}
+  .tcard .cnt{font-size:12.5px;color:var(--muted);font-weight:700}
+  .tbar{height:7px;background:#f3e8d2;border-radius:99px;margin-top:8px;overflow:hidden}
+  .tbar i{display:block;height:100%}
+  .factitem{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:13px 15px;margin-bottom:9px;cursor:pointer}
+  .factitem b{font-size:15px}
+  .factitem p{font-size:14px;color:#5c4f3d;line-height:1.45;margin-top:4px;display:none}
+  .factitem.open p{display:block}
+  .badgegrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:12px 0}
+  .badge{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 6px;text-align:center;opacity:.35}
+  .badge.got{opacity:1;border-color:#f5b942;background:#fff8e8}
+  .badge .em{font-size:30px}
+  .badge b{display:block;font-size:12px;margin-top:4px;line-height:1.25}
+  .badge span{font-size:10.5px;color:var(--muted);font-weight:600}
+  nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,253,247,.95);backdrop-filter:blur(8px);border-top:1.5px solid var(--line);display:flex;justify-content:center;z-index:10}
+  nav .inner{display:flex;width:100%;max-width:480px}
+  nav button{flex:1;background:none;border:none;padding:10px 0 12px;font-size:12px;font-weight:800;color:var(--muted);cursor:pointer;font-family:inherit}
+  nav button .em{display:block;font-size:21px;margin-bottom:2px}
+  nav button.on{color:var(--accent)}
+  .week{display:flex;gap:6px;margin:10px 0 4px}
+  .week div{flex:1;text-align:center;font-size:11px;font-weight:700;color:var(--muted)}
+  .week i{display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin:0 auto 4px;border-radius:50%;background:#f3e8d2;font-style:normal;font-size:15px}
+  .week .ok i{background:#ffe3b3}
+  .week .today i{outline:2.5px solid var(--accent)}
+  .hidden{display:none!important}
+  .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:20}
+  .confetti i{position:absolute;top:-12px;width:9px;height:15px;border-radius:2px;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+  .welcome{text-align:center;padding-top:8px}
+  .welcome .big{font-size:64px}
+  .welcome h2{font-size:27px;margin:8px 0 6px}
+  .small{font-size:13px;color:var(--muted)}
+  .sharebox{background:#fdf1da;border-radius:14px;padding:14px;font-size:15px;line-height:1.5;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">💡 Päeva<span>fakt</span></div>
+    <div class="pill">
+      <div class="stat" id="streakStat">🔥 0</div>
+      <div class="stat" id="xpStat">⭐ 0</div>
+    </div>
+  </header>
+  <div class="levelbar" id="levelbar">
+    <div class="row"><b id="levelName">Algaja</b><span id="levelXp">0 XP</span></div>
+    <div class="bar"><i id="levelFill" style="width:0%"></i></div>
+  </div>
+
+  <!-- ONBOARDING -->
+  <section id="viewOnboard" class="hidden">
+    <div class="welcome">
+      <div class="big">💡</div>
+      <h2>Tere tulemast Päevafakti!</h2>
+      <p class="sub">Iga päev 5 uut fakti — mõned viktoriinina, mõned avamisfaktina. Hoia päevaseeriat, kogu fakte kogumikku ja saa targemaks.</p>
+    </div>
+    <h2>Vali oma lemmikteemad</h2>
+    <p class="sub">Tänased faktid tulevad peamiselt neist teemadest. Saad valikut hiljem muuta.</p>
+    <div class="chips" id="onboardChips"></div>
+    <button class="chip" id="allTopicsBtn">🎲 Kõik teemad — üllata mind</button>
+    <button class="btn" id="startBtn">Alusta 🚀</button>
+    <p class="small" style="margin-top:12px;text-align:center">Konto pole vaja — kõik salvestub sinu telefoni.</p>
+  </section>
+
+  <!-- TODAY -->
+  <section id="viewToday" class="hidden">
+    <h2 id="todayTitle">Tänased faktid</h2>
+    <p class="sub" id="todaySub"></p>
+    <div class="dots" id="todayDots"></div>
+    <div id="todayArea"></div>
+  </section>
+
+  <!-- BROWSE -->
+  <section id="viewBrowse" class="hidden">
+    <h2>Sirvi fakte</h2>
+    <p class="sub">Rohkem fakte ka pärast tänast pakki. Vali teema või lase juhusel otsustada.</p>
+    <div class="chips" id="browseChips"></div>
+    <div id="browseArea"></div>
+  </section>
+
+  <!-- COLLECTION -->
+  <section id="viewCollection" class="hidden">
+    <h2>Minu kogumik</h2>
+    <p class="sub" id="collectionSub"></p>
+    <div class="topicgrid" id="topicGrid"></div>
+    <div id="collectionList" style="margin-top:18px"></div>
+  </section>
+
+  <!-- ME -->
+  <section id="viewMe" class="hidden">
+    <h2>Mina</h2>
+    <div class="summary">
+      <div><b id="meStreak">0</b><span>päeva seeria</span></div>
+      <div><b id="meBest">0</b><span>parim seeria</span></div>
+      <div><b id="meFacts">0</b><span>fakti kogutud</span></div>
+    </div>
+    <h2 style="font-size:17px">Sinu nädal</h2>
+    <div class="week" id="weekRow"></div>
+    <h2 style="font-size:17px;margin-top:16px">Saavutused</h2>
+    <div class="badgegrid" id="badgeGrid"></div>
+    <h2 style="font-size:17px;margin-top:16px">Lemmikteemad</h2>
+    <div class="chips" id="meChips"></div>
+    <button class="chip" id="meAllBtn">🎲 Kõik teemad — üllata mind</button>
+    <button class="btn ghost" id="resetBtn" style="margin-top:22px">Alusta otsast peale</button>
+    <p class="small" style="margin-top:14px">Faktid on ligikaudsed ja mõeldud uudishimu äratamiseks. Lisa Päevafakt avakuvale, et iga päev kergesti tagasi tulla.</p>
+  </section>
+</div>
+
+<nav id="mainNav" class="hidden">
+  <div class="inner">
+    <button data-view="today" class="on"><span class="em">📅</span>Täna</button>
+    <button data-view="browse"><span class="em">🔍</span>Sirvi</button>
+    <button data-view="collection"><span class="em">📚</span>Kogumik</button>
+    <button data-view="me"><span class="em">🙋</span>Mina</button>
+  </div>
+</nav>
+
+<script src="facts.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const KEY = "paevafakt-v1";
+let S = load();
+function load(){
+  try{ return JSON.parse(localStorage.getItem(KEY)) || fresh(); }catch(e){ return fresh(); }
+}
+function fresh(){ return { onboarded:false, topics:[], allTopics:false, seen:{}, xp:0,
+  streak:{last:"",count:0,best:0}, pack:null, perfectDays:0, days:{} }; }
+function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+
+function todayStr(d){ d = d || new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function yesterdayStr(){ const d=new Date(); d.setDate(d.getDate()-1); return todayStr(d); }
+function hash(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619);} return h>>>0; }
+function rng(seed){ let a=seed; return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function shuffle(arr, r){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+const LEVELS = [[0,"Algaja"],[100,"Uudishimulik"],[300,"Faktikoguja"],[600,"Teadja"],[1000,"Faktivõlur"],[1600,"Tarkpea"],[2500,"Entsüklopeedia"]];
+function levelOf(xp){ let cur=LEVELS[0], next=null; for(let i=0;i<LEVELS.length;i++){ if(xp>=LEVELS[i][0]){ cur=LEVELS[i]; next=LEVELS[i+1]||null; } } return {cur,next}; }
+function topicById(id){ return TOPICS.find(t=>t.id===id); }
+function factText(f){ return f[1]==="q" ? f[5] : f[3]; }
+function factTitle(f){ return f[1]==="q" ? f[2] : f[2]; }
+
+function buildPack(){
+  const t = todayStr();
+  if(S.pack && S.pack.date===t) return S.pack;
+  const r = rng(hash(t+"|"+(S.allTopics?"all":S.topics.join(","))));
+  const poolAll = FACTS.map((f,i)=>i);
+  const inTopics = S.allTopics ? poolAll : poolAll.filter(i=>S.topics.includes(FACTS[i][0]));
+  const unseenIn = inTopics.filter(i=>!S.seen[i]);
+  const seenIn = inTopics.filter(i=>S.seen[i]);
+  let picks = shuffle(unseenIn, r).slice(0,4);
+  if(picks.length<4) picks = picks.concat(shuffle(seenIn, r).slice(0,4-picks.length));
+  /* üks üllatusfakt väljastpoolt lemmikteemasid */
+  const outside = poolAll.filter(i=>!inTopics.includes(i) && !picks.includes(i));
+  const outsideUnseen = outside.filter(i=>!S.seen[i]);
+  const wild = shuffle(outsideUnseen.length?outsideUnseen:outside, r)[0];
+  if(wild!==undefined && !S.allTopics) picks.push(wild);
+  while(picks.length<5){
+    const rest = poolAll.filter(i=>!picks.includes(i));
+    picks.push(shuffle(rest, r)[0]);
+  }
+  picks = shuffle(picks.slice(0,5), r);
+  S.pack = { date:t, ids:picks, results:{}, bonusGiven:false };
+  save();
+  return S.pack;
+}
+
+function touchStreak(){
+  const t = todayStr();
+  if(S.streak.last===t) return;
+  S.streak.count = (S.streak.last===yesterdayStr()) ? S.streak.count+1 : 1;
+  S.streak.last = t;
+  S.streak.best = Math.max(S.streak.best, S.streak.count);
+  S.days[t] = true;
+}
+
+function addXp(n){ S.xp += n; }
+
+function renderHeader(){
+  $("#streakStat").textContent = "🔥 " + S.streak.count;
+  $("#xpStat").textContent = "⭐ " + S.xp;
+  const {cur,next} = levelOf(S.xp);
+  $("#levelName").textContent = "🏅 " + cur[1];
+  if(next){ $("#levelXp").textContent = S.xp + " / " + next[0] + " XP";
+    $("#levelFill").style.width = Math.min(100, (S.xp-cur[0])/(next[0]-cur[0])*100) + "%"; }
+  else { $("#levelXp").textContent = S.xp + " XP — kõrgeim tase!"; $("#levelFill").style.width="100%"; }
+}
+
+function topicChipHtml(f){
+  const t = topicById(f[0]);
+  return `<span class="topicchip" style="background:${t.color}">${t.emoji} ${t.name}</span>`;
+}
+
+/* ---------- Fact card ---------- */
+function factCardHtml(idx){
+  const f = FACTS[idx];
+  if(f[1]==="q"){
+    const opts = f[3].map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join("");
+    return `<div class="card">${topicChipHtml(f)}<div class="q">${f[2]}</div><div class="opts">${opts}</div><div class="after"></div></div>`;
+  }
+  return `<div class="card">${topicChipHtml(f)}
+    <div class="flip" id="flipBox"><div class="big">💡</div><div class="hook">${f[2]}</div><div class="hint">Puuduta, et fakt avada 👆</div></div>
+    <div class="after"></div></div>`;
+}
+
+function bindFactCard(container, idx, onDone){
+  const f = FACTS[idx];
+  const after = container.querySelector(".after");
+  function finish(result){
+    const firstTime = !S.seen[idx];
+    if(firstTime){
+      S.seen[idx] = { d: todayStr(), knew: result.knew ?? null, correct: result.correct ?? null };
+    }
+    addXp(result.xp);
+    touchStreak();
+    save(); renderHeader();
+    onDone(result, firstTime);
+  }
+  if(f[1]==="q"){
+    container.querySelectorAll(".opt").forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        const i = +btn.dataset.i, right = f[4];
+        container.querySelectorAll(".opt").forEach(b=>{
+          b.disabled = true;
+          if(+b.dataset.i===right) b.classList.add("right");
+          else if(b===btn) b.classList.add("wrong");
+        });
+        const correct = i===right;
+        after.innerHTML = `<div class="explain"><b>${correct?"✅ Õige!":"❌ Mitte päris — õige vastus on roheline."}</b>${f[5]}</div>
+          <button class="btn nextBtn">Järgmine →</button>`;
+        after.querySelector(".nextBtn").addEventListener("click", ()=>finish({correct, xp: correct?10:4}));
+      });
+    });
+  } else {
+    const flip = container.querySelector("#flipBox");
+    flip.addEventListener("click", ()=>{
+      flip.outerHTML = `<div class="facttext">${f[3]}</div>`;
+      after.innerHTML = `<div class="btnrow">
+          <button class="btn green" id="knewBtn">😎 Teadsin seda</button>
+          <button class="btn" id="newBtn">🤯 Uus mulle!</button></div>`;
+      after.querySelector("#knewBtn").addEventListener("click", ()=>finish({knew:true, xp:3}));
+      after.querySelector("#newBtn").addEventListener("click", ()=>finish({knew:false, xp:6}));
+    }, {once:true});
+  }
+}
+
+/* ---------- Today ---------- */
+function renderToday(){
+  const pack = buildPack();
+  const done = Object.keys(pack.results).length;
+  const total = pack.ids.length;
+  const dateFmt = new Date().toLocaleDateString("et-EE",{weekday:"long", day:"numeric", month:"long"});
+  $("#todaySub").textContent = dateFmt.charAt(0).toUpperCase()+dateFmt.slice(1) + " · " + done + "/" + total + " fakti tehtud";
+  $("#todayDots").innerHTML = pack.ids.map((id,i)=>{
+    const st = pack.results[id]!==undefined ? "done" : (i===done ? "now" : "");
+    return `<i class="${st}"></i>`;
+  }).join("");
+  const area = $("#todayArea");
+  if(done>=total){ renderDayDone(area, pack); return; }
+  const idx = pack.ids[done];
+  area.innerHTML = factCardHtml(idx);
+  bindFactCard(area, idx, (result)=>{
+    pack.results[idx] = result;
+    save();
+    renderToday();
+  });
+}
+
+function renderDayDone(area, pack){
+  if(!pack.bonusGiven){
+    pack.bonusGiven = true;
+    addXp(15);
+    const quizzes = pack.ids.filter(i=>FACTS[i][1]==="q");
+    if(quizzes.length && quizzes.every(i=>pack.results[i] && pack.results[i].correct)) S.perfectDays++;
+    save(); renderHeader();
+    confetti();
+  }
+  const newCount = pack.ids.filter(i=>S.seen[i] && S.seen[i].d===pack.date).length;
+  const xpToday = pack.ids.reduce((s,i)=>s+(pack.results[i]?pack.results[i].xp:0),0) + 15;
+  area.innerHTML = `<div class="card"><div class="donebox">
+    <div class="big">🎉</div>
+    <h2>Tänane pakk tehtud!</h2>
+    <p class="sub">Seeria: 🔥 ${S.streak.count} päeva järjest. Uued faktid ootavad homme.</p>
+    <div class="summary">
+      <div><b>+${xpToday}</b><span>XP täna</span></div>
+      <div><b>${newCount}</b><span>uut fakti</span></div>
+      <div><b>🔥 ${S.streak.count}</b><span>seeria</span></div>
+    </div>
+    <button class="btn" id="browseMoreBtn">Sirvi veel fakte 🔍</button>
+    <button class="btn ghost" id="shareBtn">Jaga tänast fakti 📤</button>
+    <div id="shareArea"></div>
+  </div></div>`;
+  area.querySelector("#browseMoreBtn").addEventListener("click", ()=>showView("browse"));
+  area.querySelector("#shareBtn").addEventListener("click", ()=>{
+    const f = FACTS[pack.ids[0]];
+    const text = "💡 Päevafakt: " + factText(f) + "\n\nRohkem fakte: " + location.href;
+    if(navigator.share){ navigator.share({title:"Päevafakt", text}).catch(()=>{}); }
+    else {
+      navigator.clipboard && navigator.clipboard.writeText(text);
+      area.querySelector("#shareArea").innerHTML = `<div class="sharebox">Tekst kopeeritud — kleebi see sõbrale! 📋</div>`;
+    }
+  });
+}
+
+function confetti(){
+  const box = document.createElement("div"); box.className="confetti";
+  const colors=["#e8862e","#2e9e6b","#3b82c4","#c45ca0","#f5b942"];
+  for(let i=0;i<60;i++){ const p=document.createElement("i");
+    p.style.left=Math.random()*100+"%"; p.style.background=colors[i%colors.length];
+    p.style.animationDuration=(1.6+Math.random()*1.6)+"s"; p.style.animationDelay=(Math.random()*.5)+"s";
+    box.appendChild(p); }
+  document.body.appendChild(box); setTimeout(()=>box.remove(), 3800);
+}
+
+/* ---------- Browse ---------- */
+let browseTopic = "all";
+function renderBrowse(){
+  const chips = [`<button class="chip ${browseTopic==="all"?"on":""}" data-t="all" style="${browseTopic==="all"?"background:#2b2118":""}">🎲 Juhuslik</button>`]
+    .concat(TOPICS.map(t=>`<button class="chip ${browseTopic===t.id?"on":""}" data-t="${t.id}" style="${browseTopic===t.id?`background:${t.color}`:""}">${t.emoji} ${t.name}</button>`));
+  $("#browseChips").innerHTML = chips.join("");
+  $("#browseChips").querySelectorAll(".chip").forEach(c=>c.addEventListener("click", ()=>{ browseTopic=c.dataset.t; renderBrowse(); }));
+  nextBrowseFact();
+}
+function nextBrowseFact(){
+  const area = $("#browseArea");
+  let pool = FACTS.map((f,i)=>i).filter(i=>browseTopic==="all" || FACTS[i][0]===browseTopic);
+  const unseen = pool.filter(i=>!S.seen[i]);
+  const src = unseen.length ? unseen : pool;
+  const idx = src[Math.floor(Math.random()*src.length)];
+  area.innerHTML = factCardHtml(idx) + `<button class="btn ghost" id="skipBtn">Järgmine fakt ⏭️</button>`;
+  bindFactCard(area, idx, ()=>{ nextBrowseFact(); });
+  area.querySelector("#skipBtn").addEventListener("click", nextBrowseFact);
+  const nb = area.querySelector(".nextBtn");
+}
+
+/* ---------- Collection ---------- */
+function renderCollection(){
+  const total = FACTS.length, got = Object.keys(S.seen).length;
+  $("#collectionSub").textContent = `Kogutud ${got} / ${total} fakti. Puuduta teemat, et näha kogutud fakte.`;
+  $("#topicGrid").innerHTML = TOPICS.map(t=>{
+    const all = FACTS.filter(f=>f[0]===t.id).length;
+    const have = FACTS.filter((f,i)=>f[0]===t.id && S.seen[i]).length;
+    return `<div class="tcard" data-t="${t.id}"><div class="em">${t.emoji}</div><b>${t.name}</b>
+      <div class="cnt">${have} / ${all} fakti</div>
+      <div class="tbar"><i style="width:${all?have/all*100:0}%;background:${t.color}"></i></div></div>`;
+  }).join("");
+  $("#topicGrid").querySelectorAll(".tcard").forEach(c=>c.addEventListener("click", ()=>showTopicFacts(c.dataset.t)));
+  $("#collectionList").innerHTML = "";
+}
+function showTopicFacts(tid){
+  const t = topicById(tid);
+  const items = FACTS.map((f,i)=>({f,i})).filter(x=>x.f[0]===tid && S.seen[x.i]);
+  const list = $("#collectionList");
+  if(!items.length){ list.innerHTML = `<p class="sub">Teemast ${t.name} pole veel fakte kogutud. Mängi tänast pakki või sirvi fakte!</p>`; return; }
+  list.innerHTML = `<h2 style="font-size:17px">${t.emoji} ${t.name}</h2>` + items.map(x=>
+    `<div class="factitem"><b>${factTitle(x.f)}</b><p>${factText(x.f)}</p></div>`).join("");
+  list.querySelectorAll(".factitem").forEach(el=>el.addEventListener("click", ()=>el.classList.toggle("open")));
+  list.scrollIntoView({behavior:"smooth"});
+}
+
+/* ---------- Me ---------- */
+const BADGES = [
+  {id:"first", em:"🌱", name:"Esimene fakt", desc:"1 fakt", test:s=>Object.keys(s.seen).length>=1},
+  {id:"s7", em:"🔥", name:"Nädala seeria", desc:"7 päeva", test:s=>s.streak.best>=7},
+  {id:"s30", em:"🏆", name:"Kuu seeria", desc:"30 päeva", test:s=>s.streak.best>=30},
+  {id:"f50", em:"📚", name:"50 fakti", desc:"kogutud", test:s=>Object.keys(s.seen).length>=50},
+  {id:"f100", em:"🎓", name:"100 fakti", desc:"kogutud", test:s=>Object.keys(s.seen).length>=100},
+  {id:"master", em:"👑", name:"Teemameister", desc:"teema täis", test:s=>TOPICS.some(t=>FACTS.every((f,i)=>f[0]!==t.id || s.seen[i]))},
+  {id:"perfect", em:"🎯", name:"Täiuslik päev", desc:"kõik õiged", test:s=>s.perfectDays>=1},
+  {id:"explorer", em:"🧭", name:"Avastaja", desc:"8 teemat", test:s=>new Set(Object.keys(s.seen).map(i=>FACTS[i][0])).size>=8},
+  {id:"all", em:"🌟", name:"Kõik faktid", desc:"kogumik täis", test:s=>Object.keys(s.seen).length>=FACTS.length}
+];
+function renderMe(){
+  $("#meStreak").textContent = S.streak.count;
+  $("#meBest").textContent = S.streak.best;
+  $("#meFacts").textContent = Object.keys(S.seen).length;
+  const names=["E","T","K","N","R","L","P"];
+  const now = new Date(); const dow = (now.getDay()+6)%7;
+  $("#weekRow").innerHTML = names.map((n,i)=>{
+    const d = new Date(now); d.setDate(now.getDate() - dow + i);
+    const key = todayStr(d);
+    const ok = S.days[key], today = i===dow;
+    return `<div class="${ok?"ok":""} ${today?"today":""}"><i>${ok?"🔥":"·"}</i>${n}</div>`;
+  }).join("");
+  $("#badgeGrid").innerHTML = BADGES.map(b=>{
+    const got = b.test(S);
+    return `<div class="badge ${got?"got":""}"><div class="em">${b.em}</div><b>${b.name}</b><span>${b.desc}</span></div>`;
+  }).join("");
+  renderTopicChips($("#meChips"), $("#meAllBtn"), true);
+}
+
+/* ---------- Topic chips (onboarding + me) ---------- */
+let draftTopics = [], draftAll = false;
+function renderTopicChips(box, allBtn, applyLive){
+  const topics = applyLive ? S.topics : draftTopics;
+  const all = applyLive ? S.allTopics : draftAll;
+  box.innerHTML = TOPICS.map(t=>{
+    const on = !all && topics.includes(t.id);
+    return `<button class="chip ${on?"on":""}" data-t="${t.id}" style="${on?`background:${t.color}`:""}">${t.emoji} ${t.name}</button>`;
+  }).join("");
+  allBtn.className = "chip" + (all?" on":"");
+  allBtn.style.background = all ? "#2b2118" : "";
+  allBtn.style.color = all ? "#fff" : "";
+  box.querySelectorAll(".chip").forEach(c=>c.addEventListener("click", ()=>{
+    const id = c.dataset.t;
+    if(applyLive){
+      S.allTopics = false;
+      S.topics = S.topics.includes(id) ? S.topics.filter(x=>x!==id) : S.topics.concat(id);
+      if(!S.topics.length) S.allTopics = true;
+      S.pack = null; save();
+    } else {
+      draftAll = false;
+      draftTopics = draftTopics.includes(id) ? draftTopics.filter(x=>x!==id) : draftTopics.concat(id);
+    }
+    renderTopicChips(box, allBtn, applyLive);
+  }));
+  allBtn.onclick = ()=>{
+    if(applyLive){ S.allTopics = true; S.topics = []; S.pack = null; save(); }
+    else { draftAll = true; draftTopics = []; }
+    renderTopicChips(box, allBtn, applyLive);
+  };
+}
+
+/* ---------- Navigation ---------- */
+function showView(v){
+  ["today","browse","collection","me"].forEach(x=>{
+    $("#view"+x.charAt(0).toUpperCase()+x.slice(1)).classList.toggle("hidden", x!==v);
+  });
+  document.querySelectorAll("#mainNav button").forEach(b=>b.classList.toggle("on", b.dataset.view===v));
+  if(v==="today") renderToday();
+  if(v==="browse") renderBrowse();
+  if(v==="collection") renderCollection();
+  if(v==="me") renderMe();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("#mainNav button").forEach(b=>b.addEventListener("click", ()=>showView(b.dataset.view)));
+
+/* ---------- Onboarding ---------- */
+function renderOnboard(){
+  $("#viewOnboard").classList.remove("hidden");
+  $("#mainNav").classList.add("hidden");
+  ["today","browse","collection","me"].forEach(x=>$("#view"+x.charAt(0).toUpperCase()+x.slice(1)).classList.add("hidden"));
+  renderTopicChips($("#onboardChips"), $("#allTopicsBtn"), false);
+}
+$("#startBtn").addEventListener("click", ()=>{
+  if(!draftAll && !draftTopics.length){ alert("Vali vähemalt üks teema või 'Kõik teemad'."); return; }
+  S.topics = draftTopics; S.allTopics = draftAll; S.onboarded = true; S.pack = null;
+  save();
+  $("#viewOnboard").classList.add("hidden");
+  $("#mainNav").classList.remove("hidden");
+  renderHeader(); showView("today");
+});
+$("#resetBtn").addEventListener("click", ()=>{
+  if(confirm("Alustad otsast peale? Seeria, XP ja kogumik kustuvad.")){
+    S = fresh(); save(); renderHeader(); renderOnboard();
+  }
+});
+
+/* ---------- Init ---------- */
+renderHeader();
+if(!S.onboarded){ renderOnboard(); }
+else { $("#mainNav").classList.remove("hidden"); showView("today"); }
+
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
+</script>
+</body>
+</html>
